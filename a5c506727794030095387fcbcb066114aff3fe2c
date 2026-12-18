@@ -1,0 +1,37 @@
+{
+ "schema": 2,
+ "student": "N26144387",
+ "email": "dan20030117@gmail.com",
+ "head": "a5c506727794030095387fcbcb066114aff3fe2c",
+ "base": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "upstream": "f6c3ecaace1e825b2f5c93c25f03b35ae5e1f594",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala"
+ ],
+ "change_sha256": "75eac6e5436089e0ae06de2e26677bf59655ebbdee34bf0de6b651edf0777856",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+   "line": 195,
+   "exercise": "1.10",
+   "quote": "      r.nextPc          := fetch.io.next_pc",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "r.nextPC是Retire Record 中記錄下一個 PC 的欄位;fetch.io.next_pc：Fetch 階段計算出的下一個 PC 候選值，195行將連接上，可能是 PC + 4，也可能是由 Execute 階段計算出的跳躍或分支目標位址，由於是組合邏輯，可以在當前cycle直接計算出來，而當前 cycle 結束的時脈正緣：若指令可以提交，PC 暫存器在當前 cycle 結束的時脈正緣更新，而下一個 cycle 的 Fetch 階段會使用更新後的 PC。。r.nextPc往上推會到retireRecord，資料送往io.retire.bits，當 io.retire.valid 為 true，也就是 completes 成立時，io.retire.bits 中的資料才被視為有效的 Retire Record"
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+   "line": 102,
+   "exercise": "1.6",
+   "quote": "  io.access_data := data & mask               // 只留低 bytes 個 byte",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "102行的 AND 運算會將不屬於此次記憶體存取範圍的高位元清除，利用Byte、Halfword、Word三種mask遮罩，在目前 cycle 透過組合邏輯計算出 io.access_data，而在等待期間若記憶體尚未回應，指令不能完成，Memory Access 的結果要被作為有效的retired record必須要指令完成時。在CPU.scala中r.mem.bits.data := memory.io.access_data，後續被連接上io.retire.bits"
+  }
+ ],
+ "answered_at": "2026-12-19T00:44:07+0800"
+}

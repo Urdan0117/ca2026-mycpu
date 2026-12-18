@@ -7,15 +7,14 @@ package mycpu.singlecycle
 import chisel3._
 import riscv.{ASel, AluOp, BSel, Kind, Opcode}
 
-/** Where the value written to `rd` comes from. */
+/** 寫入 `rd` 的值來自何處。 */
 object RdSource extends ChiselEnum {
   val Alu, Load, Link = Value
 }
 
-/** An instruction as the rest of the datapath sees it. When `legal` is false the word is not an
-  * RV32I_Zifencei instruction: every flag below is then false, and the other fields mean nothing.
-  * The ALU fields are the bootcamp decoder's (`riscv.Control`); they are meaningful only for the
-  * instructions that use the ALU (bootcamp 5.3).
+/** 這是資料路徑其餘部分所看到的指令。當 `legal` 為 false 時，這個指令字不是
+  * RV32I_Zifencei 指令：以下所有旗標皆為 false，其餘欄位的值沒有意義。ALU 欄位來自
+  * bootcamp 解碼器（`riscv.Control`）；只有會使用 ALU 的指令才會用到這些欄位（bootcamp 5.3）。
   */
 class DecodedInst extends Bundle {
   val legal     = Bool()
@@ -34,14 +33,13 @@ class DecodedInst extends Bundle {
   val jalr      = Bool()
   val ecall     = Bool()
   val ebreak    = Bool()
-  val rd_write  = Bool() // the instruction writes register `rd` (which may be x0)
+  val rd_write  = Bool() // 指令會寫入暫存器 `rd`（可能是 x0）
   val rd_source = RdSource()
 }
 
-/** Instruction decode. The decode table is the student's own from bootcamp 5.3 (`riscv.Decoder`,
-  * built from `riscv.DecodeRows.table`), and the immediate comes from the bootcamp's `ImmGen`.
-  * This stage adds what the table does not say: Zifencei, and what each kind of instruction does
-  * with `rd`.
+/** 指令解碼。解碼表是學生在 bootcamp 5.3 自行完成的部分（`riscv.Decoder`，
+  * 由 `riscv.DecodeRows.table` 建立），立即數則來自 bootcamp 的 `ImmGen`。
+  * 此階段補上解碼表未涵蓋的資訊：Zifencei，以及各類指令如何處理 `rd`。
   */
 class InstructionDecode extends Module {
   val io = IO(new Bundle {
@@ -57,13 +55,12 @@ class InstructionDecode extends Module {
   imm_gen.io.inst   := io.inst
   imm_gen.io.format := ctrl.immFormat
 
-  // [CA26: Exercise 1.3] Find the bug: what an instruction does with rd
-  // Contract: `rd_write` is true exactly for the instructions that write a result to register
-  // rd, and `rd_source` then names where that result comes from: the ALU, the data memory or the
-  // link address. Instructions whose encoding has no rd field must not write (bootcamp 5.1 and
-  // 5.4; handout §T1.2). The code of this class compiles, but one line of it breaks this rule:
-  // find it with the specs, a retire log or a waveform, fix it, and explain the fix in your
-  // report (which run showed it, in which cycle and signal, and why the fix is right).
+  // [CA26: Exercise 1.3] 找出錯誤：指令對 rd 的操作
+  // 規約：只有會將結果寫入暫存器 rd 的指令，`rd_write` 才為 true；此時 `rd_source` 會指出
+  // 結果的來源：ALU、資料記憶體或連結位址。編碼中沒有 rd 欄位的指令不得寫入（bootcamp 5.1
+  // 和 5.4；講義 §T1.2）。此類別的程式碼可以編譯，但其中一行違反了這項規則：請透過規格測試、
+  // retire log 或波形找出並修正，並在報告中說明修正理由（哪一次執行、哪個週期與訊號顯示了問題，
+  // 以及為什麼這項修正正確）。
   val d = io.decoded
   d.rs1      := io.inst(19, 15)
   d.rs2      := io.inst(24, 20)
@@ -74,16 +71,15 @@ class InstructionDecode extends Module {
   d.op_a_sel := ctrl.aSel
   d.op_b_sel := ctrl.bSel
 
-  // [CA26: Exercise 1.2] Zifencei, and words the bootcamp decoder does not know
-  // Contract: FENCE.I is not in the bootcamp's RV32I table. In this core it is a legal instruction
-  // that changes nothing but the PC: the RAM answers a fetch in the cycle of the request, so a
-  // store is visible to the very next fetch and there is nothing to flush. The Unprivileged spec
-  // ("Zifencei") says which fields of the word make it a FENCE.I and what to do with the others.
-  // `is_kind(k)`: the word is an instruction of kind `k`. Mind what the table's fields hold for a
-  // word that it does not cover (bootcamp 5.3; handout §T1.6).
-  val is_fence_i = ?
-  d.legal := ?
-  def is_kind(k: Kind.Type): Bool = ?
+  // [CA26: Exercise 1.2] Zifencei，以及 bootcamp 解碼器無法識別的指令字
+  // 規約：FENCE.I 不在 bootcamp 的 RV32I 指令表中。在此核心裡，它是合法指令，除了 PC 之外不會
+  // 改變任何狀態：RAM 會在提出取指請求的同一個週期內回應，因此 store 的結果會立即反映在下一次
+  // 取指中，沒有需要清除的內容。非特權規格（「Zifencei」）說明了指令字中的哪些欄位代表 FENCE.I，
+  // 以及其餘欄位應如何處理。`is_kind(k)`：此指令字屬於類別 `k`。請留意解碼表未涵蓋的指令字，
+  // 其欄位會是什麼值（bootcamp 5.3；講義 §T1.6）。
+  val is_fence_i = io.inst(14, 12) === "b001".U && io.inst(6, 0) === "b0001111".U
+  d.legal := is_fence_i || ctrl.legal
+  def is_kind(k: Kind.Type): Bool = ctrl.legal && ctrl.kind === k
 
   d.load   := is_kind(Kind.Load)
   d.store  := is_kind(Kind.Store)
@@ -94,5 +90,5 @@ class InstructionDecode extends Module {
   d.ebreak := is_kind(Kind.Ebreak)
 
   d.rd_write  := is_kind(Kind.Alu) || d.load || d.jal || d.jalr
-  d.rd_source := Mux(d.load, RdSource.Load, Mux(d.jal, RdSource.Link, RdSource.Alu))
+  d.rd_source := Mux(d.load, RdSource.Load, Mux(d.jal || d.jalr, RdSource.Link, RdSource.Alu))
 }

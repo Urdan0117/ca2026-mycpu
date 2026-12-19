@@ -88,9 +88,48 @@ raise the average**, while literal text and `%s` strings go out one character af
 faster than one per 80 cycles. A long enough stretch of them fills the 9 places, just as `puts`
 does.
 
-## Not done yet
+## Second divider: UART_DIVIDER = 16
 
-- A second divider: choose it, predict from this measurement, commit and push the prediction,
-  then measure.
-- What a program that writes `TXDATA` without reading `STATUS` first would change in `cycles`
-  and `instret`, and which exercises decide whether it prints every character.
+The prediction is `notes/t1-q1-divider16.md`, pushed before this run.
+
+```bash
+make verilator UART_DIVIDER=16
+make sim UART_DIVIDER=16 ELF=../build/uart/sw/mycpu/rv32i/strings.elf SIM_ARGS=+retire-log=q1-d16-retire.log
+```
+
+| | predicted | measured |
+|---|---|---|
+| `cycles` = `instret`? | yes | **yes** |
+| `cycles`, `instret` | about 56500 (56200 to 56900) | **56421** |
+| extra polling iterations k | about 2900 (model 2829) | **2859** |
+| characters that wait | more than 106 | **160** |
+
+- 36408 + 2859 x 7 = 56421: the fixed cost of 12 instructions per character holds again, and
+  the rest is the polling loop.
+- The prediction is 79 cycles (0.14%) above the measurement. The model alone (56212) is 209
+  cycles below it, about 1%, against 3% at divider 8; the correction by the error at divider 8
+  (56850) overshoots. The error of the model is a few cycles at the start of each stretch that
+  waits, and at divider 16 the stretches are fewer and longer.
+- 160 characters wait instead of 106: as the rough estimate expected, characters whose gap lies
+  between 80 and 160 cycles start to wait, which the rough estimate (50138) leaves out.
+
+## Writing TXDATA without reading STATUS
+
+A program that writes `TXDATA` without reading `STATUS` first has no polling loop:
+
+- **`instret` drops**: the iterations of the polling loop disappear (750 x 7 = 5250
+  instructions at divider 8, 2859 x 7 = 20013 at divider 16), and so do the reads of `STATUS`
+  that remain when nothing waits.
+- **`cycles` becomes larger than `instret`**: once the FIFO is full, the UART holds the write
+  (`resp.valid` stays 0) and the core waits without retiring anything, as `T1UartSpec` checks.
+  The waiting moves from instructions of the loop to cycles without a retire record. `cycles`
+  stays about the same, because the UART still sets the speed of the stretches that wait.
+
+Whether every character is printed, none lost and none sent twice, depends on three exercises:
+
+- **1.6**: `req.valid` stays high with the same request until `resp.valid`, and `done` is 0
+  until then, so the write is neither dropped nor repeated.
+- **1.1**: the PC moves only on `commit`, so the store is not skipped while it waits.
+- **1.7**: `DataBus` passes on the `resp.valid` of the selected device. With the bug, the RAM's
+  answer counted for the UART, the core never waited, and the characters written while the FIFO
+  was full were lost.

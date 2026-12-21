@@ -130,6 +130,6 @@ Whether every character is printed, none lost and none sent twice, depends on th
 - **1.6**: `req.valid` stays high with the same request until `resp.valid`, and `done` is 0
   until then, so the write is neither dropped nor repeated.
 - **1.1**: the PC moves only on `commit`, so the store is not skipped while it waits.
-- **1.7**: `DataBus` passes on the `resp.valid` of the selected device. With the bug, the RAM's
-  answer counted for the UART, the core never waited, and the characters written while the FIFO
-  was full were lost.
+- **1.7**: `DataBus` passes on the `resp.valid` of the selected device. With the bug, every
+  request to a mapped device counted as answered at once, so the core never waited, and the
+  characters written while the FIFO was full were lost.

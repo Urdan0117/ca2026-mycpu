@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "N26144387",
+ "email": "dan20030117@gmail.com",
+ "head": "3c4bb368481b7927464b70066ef57403f3b49a7f",
+ "base": "9837f98423f020668466e5c901a576ac5f6c8795",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "738c2375623288cb487b07e7b8cec80663a8b0b3727e65a42753a90b7e6cb26f",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+   "line": 155,
+   "exercise": "3.9",
+   "quote": "  take_interrupt   := active && !wfi_waiting && csr.io.irq.valid",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "take_interrupt的三道條件首先一定要確認有中斷請求，接著為了避免處理中斷後mepc記到wfi，使handler結束後跳回還在wfi，必須用!wfi_waiting加入判斷，使中斷時在cycle+1在做"
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 363,
+   "exercise": "3.3",
+   "quote": "  val software = mip(Msi) && mie(Msi)",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "若mip(Msi=3)=1、mie(Msi=3)=1,software=1代表來自軟體的中斷請求，io.irq.wake =1和 irq_cause=Msi.U，若今天363改成||，當mip(Msi)=1、mie(Msi)=0，表示有來自軟體的中斷請求但沒有開啟軟體的中斷來源，但software=1，造成後續io.irq.wake =1和 irq_cause=Msi.U，會在InterruptSpec抓出來，在external、timer都為0前提下，他預期io.irq.wake =0"
+  }
+ ],
+ "answered_at": "2026-12-23T23:50:02+0800"
+}

@@ -30,7 +30,7 @@ class FetchedInst extends Bundle {
   *   - `req.valid` and `req.bits` depend on registers only, never on `resp` (nor on `redirect`): a
   *     request sent in the cycle of a redirect is on the old path and is dropped like the others;
   *   - it has at most `depth` instructions requested and not yet handed to ID: the requests in
-  *     flight plus the queue's entries, so a response always finds room in the queue;
+  *     flight plus the queue's entries, so   a response always finds room in the queue;
   *   - a request cannot be taken back once it is accepted. A redirect (`redirect.valid`)
   *     therefore leaves every request in flight counted, and the unit drops each of their
   *     responses when it arrives, before it keeps a response again; it empties the queue in the
@@ -84,7 +84,26 @@ class Fetch(resetPc: Long, depth: Int) extends Module {
   // response port, and after a redirect exactly the responses of the requests accepted up to and
   // including that cycle are dropped, whenever they arrive. Responses come in the order of the
   // requests (handout §T4.6; bootcamp 2.6 for `Decoupled`).
-  ?
+  req.valid := io.active && (outstanding +& queue.io.count < depth.U)
+  keep := resp.valid && dropping === 0.U && !flush
+  in_flight := outstanding + req.fire - resp.valid
+  outstanding := in_flight
+  when (flush) {
+    dropping := in_flight
+  }.elsewhen (resp.valid && !keep) {
+    dropping := dropping - 1.U
+  }
+    when (flush) {
+    pc := io.redirect.bits
+  }.elsewhen (req.valid && req.ready) {
+    pc := pc + 4.U
+  }
+
+  when (flush) {
+    expected_pc := io.redirect.bits
+  }.elsewhen (keep) {
+    expected_pc := expected_pc + 4.U
+  }
 
   queue.io.enq.valid      := keep
   queue.io.enq.bits.pc    := expected_pc

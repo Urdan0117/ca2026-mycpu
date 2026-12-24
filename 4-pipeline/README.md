@@ -117,14 +117,14 @@ is not enough: derive each count, then confirm it on your own core.
 | load-use | `lw a1,0(t2); add s0,a1,t1` | 2 | 1 | 1 |
 | load, nop, use | | 1 | 0 | 0 |
 | load-store (data) | `lw a1,0(t2); sw a1,4(t2)` | 2 | 1 | 1 |
-| load-store (address) | `lw a1,8(t2); sw t1,4(a1)` | derive | derive | derive |
-| ALU-store (data) | `add a1,t1,t1; sw a1,4(t2)` | derive | derive | derive |
+| load-store (address) | `lw a1,8(t2); sw t1,4(a1)` | 2 | 1 | 1 |
+| ALU-store (data) | `add a1,t1,t1; sw a1,4(t2)` | 2 | 0 | 0 |
 | ALU-branch | `add a1,t1,t1; beq a1,zero,n` | 2 | 0 | 1 |
 | ALU, nop, branch | | 1 | 0 | 0 |
 | load-branch | `lw a1,0(t2); beq a1,zero,n` | 2 | 1 | 2 |
-| load, nop, branch | | figure A | figure A | figure A |
+| load, nop, branch | | 1 | 0 | 1 |
 | JALR after load | `lw a1,12(t2); jalr zero,0(a1)` | 2 | 1 | 2 |
-| JALR after ALU | `addi a1,t3,0; jalr zero,0(a1)` | figure B | figure B | figure B |
+| JALR after ALU | `addi a1,t3,0; jalr zero,0(a1)` | 2 | 0 | 1 |
 | x0 destination | `add zero,t1,t1; add s0,zero,zero` (also a load to `x0`, a branch on `x0`) | 0 | 0 | 0 |
 
 **Pipeline diagrams.** Each figure is the `hazards` program (`software/programs/hazards`) on the

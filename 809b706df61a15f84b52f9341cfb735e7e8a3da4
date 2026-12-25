@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "N26144387",
+ "email": "dan20030117@gmail.com",
+ "head": "809b706df61a15f84b52f9341cfb735e7e8a3da4",
+ "base": "a74c8fe2da41e9867a309b6214d35b5092a0e11e",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala"
+ ],
+ "change_sha256": "bb317d5153aaeaf4a106fbe6875582fbe2f25fc1b0aa0eec1dfc9e20bee56545",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+   "line": 67,
+   "exercise": "5.4",
+   "quote": "    io.r.bits.data := Mux(fresh, io.data, kept)",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "為了解決RDATA要一直舉起來值到收下，RDATA由fresh來決定要從剛出來的字取還是從暫存器kept取，這ˋ能夠避免多花cycle，這條指令可被AXI master、crossbar／decoder、arbiter等讀取"
+  },
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Vga.scala",
+   "line": 214,
+   "exercise": "5.7",
+   "quote": "  io.video.hsync  := RegEnable(hsync, true.B, tick)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "用RegEnable(hsync, true.B, tick)的功能與參數順序，要要tick 發生時才更新，hsync與true.B分別代表下一週期資料與 reset 初始值"
+  }
+ ],
+ "answered_at": "2026-12-26T02:09:29+0800"
+}

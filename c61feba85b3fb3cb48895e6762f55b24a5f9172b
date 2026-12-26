@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "N26144387",
+ "email": "dan20030117@gmail.com",
+ "head": "c61feba85b3fb3cb48895e6762f55b24a5f9172b",
+ "base": "783402963f7dbac09560046a5643ffc2c853c2a7",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "software/programs/quiz-enc/routines.S"
+ ],
+ "change_sha256": "5a4b7857a0251a4f048a35270fdc482cf073e61676133ace013865af4671343d",
+ "questions": [
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 108,
+   "exercise": null,
+   "quote": "    slli  a0, a0, 7             # w[11:7] = rd",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "Reads and writes a0 in quiz_mk_j (with a1, a5, x0, and t0 nearby).\na0 is a caller-saved argument/return register, so quiz_mk_j may overwrite it without saving to the stack.\nThe caller cannot assume a0 (rd) survives, and quiz_mk_j must write the final encoded word from a5 back into a0 before ret."
+  },
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 68,
+   "exercise": null,
+   "quote": "    slli  a2, a2, 20            # w[24:20] = rs2",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In quiz_mk_b, slli a2, a2, 20 shifts rs2 into the B-type field w[24:20] before merging it into a5 with a0, a1, x0, and t0.\nWithout it, one call would take fewer cycles (one fewer instruction executed in straight-line flow), because you drop a shift instruction.\nHowever, a5 would keep w[24:20] as 0 (wrong encoding) unless you shifted or inserted rs2 by some other path."
+  }
+ ],
+ "answered_at": "2026-12-26T16:35:44+0800"
+}

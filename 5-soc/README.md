@@ -296,6 +296,36 @@ picture byte for byte: your core, your bus and the display then run the same pro
 pixels. `make phone SDL=1` opens the window (the model needs SDL2): the left button is the finger,
 the keyboard types, Escape is Back, Home is Home, Ctrl+Q closes it.
 
+## The Interrupt Controller (term project)
+
+The seven interrupt sources of the phone SoC share one line into the core, `MEIP`. The controller
+at `0x0C00_0000` (4 MiB) tells the core which source to serve. It is a subset of the PLIC
+(platform-level interrupt controller), with the SiFive offsets and one machine-mode target.
+Only full-word writes take effect. An unknown offset reads 0, and a write to it is ignored.
+
+| Offset | Name | Reset | Access | What it does |
+|--------|------|-------|--------|--------------|
+| `+0x0` + n*4 | `PRIORITY[n]` | 0 | RW | priority of source n, 0 to 7; 0 disables the source |
+| `+0x1000` | `PENDING` | 0 | RO | bit n: source n is waiting to be claimed |
+| `+0x2000` | `ENABLE` | 0 | RW | bit n: source n may interrupt |
+| `+0x1F_F000` | `DIRECT` | 1 | RW | bit 0: the UART and the phone also drive `MEIP` directly |
+| `+0x20_0000` | `THRESHOLD` | 0 | RW | only a priority above this value interrupts |
+| `+0x20_0004` | `CLAIM` | 0 | R | returns the best source; side effect: clears its pending bit and puts it in service |
+| `+0x20_0004` | `COMPLETE` | - | W | write n; side effect: ends its service; it becomes pending again if its line is still high |
+
+A source is in service from its claim until its complete.
+
+| What happens to source n | Pending after | In service after |
+|--------------------------|---------------|------------------|
+| not in service, its line goes high | 1 | no |
+| not in service, its line goes low | 0 | no |
+| a claim returns n | 0 | yes |
+| in service, its line is still high | 0 | yes |
+| complete n, its line is still high | 1 | no |
+| complete n, its line is low | 0 | no |
+
+Unlike the standard PLIC, a complete is accepted while the source is disabled.
+
 ## Test Suite
 
 `make test` runs 13 specs:

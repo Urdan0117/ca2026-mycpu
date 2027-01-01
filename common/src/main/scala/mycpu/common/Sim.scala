@@ -15,6 +15,8 @@ object MemMap {
   val bootRomSize: Long = 0x1000L
   val clintBase: Long   = 0x02000000L // T3 on
   val clintSize: Long   = 0x10000L
+  val plicBase: Long    = 0x0c000000L // T5 only: the interrupt controller
+  val plicSize: Long    = 0x400000L
   val uartBase: Long    = 0x10000000L
   val uartSize: Long    = 0x1000L
   val simCtrlBase: Long = 0x10001000L // simulation only
@@ -36,6 +38,18 @@ object MemMap {
     val MtimeLo    = 0xbff8
     val MtimeHi    = 0xbffc
   }
+  /** Interrupt controller register offsets (the SiFive layout, and `Direct`); `5-soc/README.md` says
+    * what each holds.
+    */
+  object Plic {
+    val Priority  = 0x000000 // source n is at Priority + 4n
+    val Pending   = 0x001000
+    val Enable    = 0x002000
+    val Direct    = 0x1ff000
+    val Threshold = 0x200000
+    val Claim     = 0x200004 // a read claims, a write completes
+  }
+
 
   /** UART register offsets: D12's (0x0, 0x4, 0x8, 0xc), or the student's (EX-08, [[StudentConfig]]). */
   object Uart {

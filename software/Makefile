@@ -108,6 +108,11 @@ LDFLAGS := -march=$(ARCH) -mabi=ilp32 -nostdlib -static -T runtime/link.ld \
 # of its .c and .S files (a .S file is assembled with the same flags).
 PROGRAM_DIRS := $(sort $(patsubst %/,%,$(dir $(wildcard programs/*/*.c programs/*/*.S benchmarks/*/*.c))))
 PROGRAMS     := $(notdir $(PROGRAM_DIRS))
+# The programs on FreeRTOS need the CSR instructions and the devices of T5's SoC.
+RTOS_PROGRAMS := rtos-smoke
+ifneq ($(PLATFORM)$(HAS_ZICSR),mycpuy)
+PROGRAMS := $(filter-out $(RTOS_PROGRAMS),$(PROGRAMS))
+endif
 dir_of        = $(filter %/$(1),$(PROGRAM_DIRS))
 
 # Per-program flags. LOOPS (Dhrystone) and ITERATIONS (DureMark) override the
@@ -144,6 +149,16 @@ SHARED_SRCS_quiz-sine  := quiz/abi.c
 SHARED_SRCS_quiz-nn    := quiz/abi.c
 SHARED_SRCS_quiz-enc   := quiz/abi.c
 
+# FreeRTOS, which `make fetch-freertos` at the top of the repository clones.
+FREERTOS_DIR  ?= ../externals/FreeRTOS-Kernel
+FREERTOS_PORT := $(FREERTOS_DIR)/portable/GCC/RISC-V
+CFLAGS_rtos-smoke := -I$(FREERTOS_DIR)/include -I$(FREERTOS_PORT) \
+                     -I$(FREERTOS_PORT)/chip_specific_extensions/RISCV_MTIME_CLINT_no_extensions
+
+SHARED_SRCS_rtos-smoke := $(FREERTOS_DIR)/tasks.c $(FREERTOS_DIR)/queue.c $(FREERTOS_DIR)/list.c \
+                          $(FREERTOS_DIR)/portable/MemMang/heap_4.c \
+                          $(FREERTOS_PORT)/port.c $(FREERTOS_PORT)/portASM.S
+
 # The shell (T5-08) runs the benchmarks and nyancat, and draws the QR styles
 # of qrcode-vga, so it is built with their sources, each main renamed (and
 # dhrystone's exit, which ends the run) so that it comes back to the prompt:
@@ -178,7 +193,7 @@ PLATFORM_OBJ := $(OBJ)/runtime/platform_$(PLATFORM).o
 # shared_dir <source>: the name of the directory of a shared source;
 # shared_obj <program>,<source>: its object in that program
 shared_dir = $(notdir $(patsubst %/,%,$(dir $(1))))
-shared_obj = $(OBJ)/$(1)/$(call shared_dir,$(2))-$(notdir $(2:.c=.o))
+shared_obj = $(OBJ)/$(1)/$(call shared_dir,$(2))-$(addsuffix .o,$(basename $(notdir $(2))))
 objs_of = $(patsubst %.S,$(OBJ)/$(1)/%.o,$(patsubst %.c,$(OBJ)/$(1)/%.o,\
               $(notdir $(wildcard $(call dir_of,$(1))/*.c $(call dir_of,$(1))/*.S)))) \
           $(foreach s,$(SHARED_SRCS_$(1)),$(call shared_obj,$(1),$(s)))
@@ -187,8 +202,7 @@ objs_of = $(patsubst %.S,$(OBJ)/$(1)/%.o,$(patsubst %.c,$(OBJ)/$(1)/%.o,\
         check-duremark FORCE $(PROGRAMS)
 .DEFAULT_GOAL := all
 
-all: $(PROGRAMS)
-
+all: $(filter-out $(RTOS_PROGRAMS),$(PROGRAMS))
 # Build identity. $(OBJ)/<group>/flags holds the tool and every flag that the
 # objects of that group (a program, or `runtime`) are built with, and those
 # objects depend on it. Its rule always runs, but replaces the file only when

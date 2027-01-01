@@ -41,6 +41,7 @@ qrcode-vga vga      T5
 q3store    privileged T5
 phone      vga      T5
 shell      mmio-in  T5
+rtos-smoke vga      T5
 # The quiz programs: your routines in assembly, checked and costed on every task.
 quiz-arith user     T1
 quiz-sine  user     T1

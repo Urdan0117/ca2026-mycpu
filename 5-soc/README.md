@@ -61,6 +61,7 @@ of the repository; `make check-diagrams` fails when the two differ.
 |------|------|-------|-------|
 | `0x0000_1000` | 4 KiB | boot ROM | the reset vector; a write is answered `SLVERR` (a store access fault) |
 | `0x0200_0000` | 64 KiB | CLINT | `msip`, `mtimecmp`, `mtime` (SiFive layout, `3-csr-trap/README.md`) |
+| `0x0C00_0000` | 4 MiB | interrupt controller | which of seven sources the core serves next (`mycpu.soc.Plic`) |
 | `0x1000_0000` | 4 KiB | UART | `TXDATA`, `RXDATA`, `STATUS`, `CTRL` (`1-single-cycle/README.md`); RX interrupt |
 | `0x1000_1000` | 4 KiB | SimCtrl | simulation only: `EXIT`, `PUTC`, counters, `MARK`, `MEIP` |
 | `0x2000_0000` | 64 KiB | VGA | `ID`, `STATUS`, `CTRL`, `FRAME`, `SWAPS`, palette, two buffers (`mycpu.soc.Vga`) |
@@ -151,6 +152,7 @@ cycles). A device access goes through a `MemPortSlave` instead of the RAM (quest
 | `Axi4LiteChecker.scala` | the protocol checker (5.5, find the bug) |
 | `Vga.scala` | the VGA: timing (5.6), pixel fetch (5.7), buffer swap (5.8) |
 | `Phone.scala` | the phone: a RGB565 display with a fill engine, and an input queue (no exercise) |
+| `Plic.scala` | the interrupt controller (term project) |
 | `Soc.scala` | the SoC (`SimTop`) and the model emitter (`Emit`) |
 | `boot/boot.S`, `boot/boot.ld` | the boot ROM |
 
@@ -312,6 +314,10 @@ Only full-word writes take effect. An unknown offset reads 0, and a write to it 
 | `+0x20_0000` | `THRESHOLD` | 0 | RW | only a priority above this value interrupts |
 | `+0x20_0004` | `CLAIM` | 0 | R | returns the best source; side effect: clears its pending bit and puts it in service |
 | `+0x20_0004` | `COMPLETE` | - | W | write n; side effect: ends its service; it becomes pending again if its line is still high |
+
+| Source | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|--------|---|---|---|---|---|---|---|
+| Device | UART receive | phone display | phone input | audio | battery | storage | modem |
 
 A source is in service from its claim until its complete.
 

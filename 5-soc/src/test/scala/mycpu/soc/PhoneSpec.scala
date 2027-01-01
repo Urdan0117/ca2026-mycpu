@@ -284,6 +284,8 @@ class PhoneSpec extends AnyFlatSpec with ChiselSim {
       c.io.irq.expect(false.B)
       write(c, reg(Regs.IrqEn), 1L << StatusFillEv)
       c.io.irq.expect(true.B)
+      c.io.irqDisplay.expect(true.B)
+      c.io.irqInput.expect(false.B)
       write(c, reg(Regs.Status), 1L << StatusFillEv)
       c.io.irq.expect(false.B)
     }
@@ -412,6 +414,8 @@ class PhoneSpec extends AnyFlatSpec with ChiselSim {
       write(c, inReg(In.IrqEn), 1)
       assert(read(c, inReg(In.IrqEn)) == 1)
       c.io.irq.expect(true.B, "an event is ready")
+      c.io.irqDisplay.expect(false.B, "the display IRQ is not raised")
+      c.io.irqInput.expect(true.B, "the input IRQ is raised")
       write(c, inReg(In.Status), 1L << InFlush)
       assert(read(c, inReg(In.Status)) == 0, "flushed")
       c.io.irq.expect(false.B)

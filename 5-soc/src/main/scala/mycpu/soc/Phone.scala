@@ -209,6 +209,8 @@ class Phone extends Module {
     val rgb     = Output(UInt(24.W))
     val on      = Output(Bool())
     val commits = Output(UInt(32.W))
+    val irqDisplay = Output(Bool()) // VBLANK_EV or FILL_EV, where enabled
+    val irqInput   = Output(Bool()) // an input event is ready, where enabled
     val irq     = Output(Bool())
     val event   = Flipped(Decoupled(UInt(32.W)))
   })
@@ -253,7 +255,9 @@ class Phone extends Module {
   input.io.port.req.valid := req.valid && in_input
   input.io.port.req.bits  := req.bits
   input.io.event <> io.event
-  io.irq := input.io.irq || (vblank_ev && irq_en(0)) || (fill_ev && irq_en(1))
+  io.irqDisplay := (vblank_ev && irq_en(0)) || (fill_ev && irq_en(1))
+  io.irqInput   := input.io.irq
+  io.irq        := io.irqDisplay || io.irqInput
 
   // --- the fill queue and its engine
   val queue  = Module(new Queue(new FillCommand, FillQueue))

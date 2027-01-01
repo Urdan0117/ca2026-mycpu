@@ -166,6 +166,14 @@ class Soc(val config: SocConfig) extends SimTop {
   phone.io.event.bits  := io.phoneEvent.get.bits
   io.phoneReady.get    := phone.io.event.ready
 
+  val plic = Module(new Plic)
+  device(Soc.Plic, plic.io.port)
+  plic.io.sources    := VecInit(Seq.fill(Plic.Sources + 1)(false.B)) // no device yet
+  plic.io.sources(1) := uart.io.irq
+  plic.io.sources(2) := phone.io.irqDisplay
+  plic.io.sources(3) := phone.io.irqInput
+
+
   val ram = Module(new Axi4LiteRam(ramWords, config.syncRead, config.ramWait, config.mutantOf(Axi4LiteRam.mutants)))
   ram.io.i <> slave(Soc.Ram, Axi4LiteXbar.I)
   ram.io.d <> slave(Soc.Ram, Axi4LiteXbar.D)
@@ -174,7 +182,7 @@ class Soc(val config: SocConfig) extends SimTop {
 
   cpu.io.irq.msip := clint.io.msip
   cpu.io.irq.mtip := clint.io.mtip
-  cpu.io.irq.meip := simctrl.io.meip || uart.io.irq || phone.io.irq
+  cpu.io.irq.meip := simctrl.io.meip || plic.io.irq || (plic.io.direct && (uart.io.irq || phone.io.irq))
   cpu.io.irq.time := clint.io.time
 
   uart.io.rxd    := io.uartRxd
@@ -212,7 +220,8 @@ object Soc {
   val SimCtrl = 3
   val Vga     = 4
   val Phone   = 5
-  val Ram     = 6
+  val Plic    = 6
+  val Ram     = 7
 
   /** The `bus` probe group: the five channels of `axi`, the data master's interface, as they are. */
   def busProbe(axi: Axi4LiteIO): ObsBus = {
@@ -245,6 +254,7 @@ object Soc {
     Region(MemMap.simCtrlBase, MemMap.simCtrlSize),
     Region(MemMap.vgaBase, MemMap.vgaSize),
     Region(MemMap.phoneBase, MemMap.phoneSize),
+    Region(MemMap.plicBase, MemMap.plicSize),
     Region(MemMap.ramBase, ramBytes.toLong, perMaster = true)
   )
 

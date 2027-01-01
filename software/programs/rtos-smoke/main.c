@@ -24,8 +24,7 @@ static void waste_time(void)
 /* 任務 A：永遠不 return，也不主動讓出 CPU */
 static void task_a(void *arg)
 {
-    (void) arg;                            /* 沒用到參數，避免警告 */
-    PHONE_IN[PHONE_IN_DATA] = 0x40000041u; /* 放一個按鍵事件進佇列 */
+    (void) arg; /* 沒用到參數，避免警告 */
     for (;;) {
         print_char('A');
         waste_time();

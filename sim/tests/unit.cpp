@@ -426,6 +426,18 @@ void test_phone_script()
         CHECK(error.rfind("line 1: ", 0) == 0);
     }
 
+    // A script with a wait offers its key by time, without a present.
+    std::vector<PhoneStep> timed;
+    std::istringstream with_wait("wait 3\nkey 65\n");
+    CHECK(phone_parse_script(with_wait, &timed, &error));
+    PhoneScript by_time(timed, "/tmp");
+    uint32_t sent = 0;
+    for (int i = 0; i < 3; i++)
+        CHECK(!by_time.offer(0, &sent));
+    CHECK(by_time.offer(0, &sent) && sent == (4u << 28 | 65u));
+    by_time.accepted();
+    CHECK(!by_time.offer(0, &sent) && by_time.done() && by_time.rtos());
+
     // The driver: nothing before the first present; one event at a time, each
     // after the present that answers the one before; a capture waits for its
     // frame, and no event is offered meanwhile.

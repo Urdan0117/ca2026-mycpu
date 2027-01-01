@@ -45,7 +45,9 @@ uint32_t phone_event_word(unsigned type,
 struct PhoneStep {
     bool capture = false;  // else: offer `word`
     uint32_t word = 0;
-    std::string name;  // of the capture
+    std::string name;   // of the capture
+    bool wait = false;  // let `cycles` cycles pass
+    uint32_t cycles = 0;
     unsigned line = 0;
 };
 
@@ -55,6 +57,8 @@ struct PhoneStep {
 //   key N            a key event with value N (0..65535)
 //   text STRING      one key event for each byte of STRING
 //   tick MS          a tick event with value MS (0..65535)
+//   wait CYCLES      let CYCLES cycles pass; a script with a wait offers its
+//                    events by time, not after the presents
 //   capture NAME     the picture, written to <+phone-frames>/NAME.ppm
 //   expect ...       checked by the host model of the firmware, ignored here
 //   budget ...       likewise
@@ -102,6 +106,8 @@ public:
     // Every step is done: the last event was answered, the last capture
     // written.
     bool done() const { return done_; }
+    // The script has a `wait`: its end does not end the run.
+    bool rtos() const { return rtos_; }
     // A capture could not be written; the reason.
     const std::string &error() const { return error_; }
     // The steps that are not done yet, for a message.
@@ -125,6 +131,8 @@ private:
     uint32_t crop_swaps_ =
         0;  // the present count of the last capture (never 0)
     std::vector<uint8_t> crop_;  // a whole frame, as the monitor gave it
+    bool rtos_ = false;          // the script has a `wait`
+    uint32_t waited_ = 0;        // cycles of the current `wait` so far
     bool done_ = false;
     std::string error_;
 };

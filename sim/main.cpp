@@ -1062,7 +1062,7 @@ int Harness::run()
         }
         feed_uart();
         feed_phone();
-        if (script_ && script_->done()) {
+        if (script_ && script_->done() && !script_->rtos()) {
             std::fflush(stdout);
             std::fprintf(stderr,
                          "sim: the phone script is done: cycles=%" PRIu64

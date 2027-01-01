@@ -35,7 +35,7 @@ bool valid_name(const std::string &name)
 bool number(std::istringstream &s, unsigned max, unsigned *value)
 {
     std::string token;
-    if (!(s >> token) || token.size() > 6)
+    if (!(s >> token) || token.size() > 9)
         return false;
     unsigned v = 0;
     for (unsigned char c : token) {
@@ -91,6 +91,14 @@ bool phone_parse_script(std::istream &in,
             if (!number(s, 65535, &v) || (s >> rest))
                 return fail("key N, tick MS: one number 0..65535");
             add_event(command == "key" ? kPhoneKey : kPhoneTick, 0, 0, v);
+        } else if (command == "wait") {
+            if (!number(s, 999999999, &v) || (s >> rest))
+                return fail("wait CYCLES: one number 0..999999999");
+            PhoneStep step;
+            step.wait = true;
+            step.cycles = v;
+            step.line = lineno;
+            steps->push_back(step);
         } else if (command == "text") {
             std::getline(s >> std::ws, rest);
             for (unsigned char c : rest)
@@ -135,6 +143,9 @@ bool phone_write_ppm(const std::string &path,
 PhoneScript::PhoneScript(std::vector<PhoneStep> steps, std::string dir)
     : steps_(std::move(steps)), dir_(std::move(dir))
 {
+    for (const PhoneStep &step : steps_)
+        if (step.wait)
+            rtos_ = true;
 }
 
 void PhoneScript::write(const std::string &name,
@@ -157,13 +168,22 @@ bool PhoneScript::offer(uint32_t swaps, uint32_t *word)
         }
         if (capturing_)
             return false;
-        if (swaps < expected_)
+        if (!rtos_ && swaps < expected_)
             return false;  // the firmware has not answered the last event
         if (next_ >= steps_.size()) {
             done_ = true;
             return false;
         }
         const PhoneStep &step = steps_[next_];
+        if (step.wait) {
+            if (waited_ < step.cycles) {
+                waited_++;
+                return false;
+            }
+            waited_ = 0;
+            next_++;
+            continue;
+        }
         if (!step.capture) {
             offering_ = true;
             continue;

@@ -30,6 +30,8 @@
 #                           (+phone-script), every capture compared byte for byte with the host model's
 #   make phone [SDL=1]      the phone: SDL=1 shows it in the window, with the mouse and the keyboard as its input
 #                           (Ctrl+Q closes it); SDL=0 (the default) boots it and checks its first picture
+#   make check-rtos-smoke   the real-time kernel (tests/rtos-smoke): two tasks take turns, and a key from
+#                           the script arrives through the interrupt controller
 #   make lint               verilator --lint-only -Wall on the emitted SimTop.sv
 #   make indent             scalafmt on this task's sources
 #   make clean
@@ -237,6 +239,22 @@ software-phone-live: | $(BUILD)
 .PHONY: check-phone
 check-phone: verilator software-phone
 	@MAX_CYCLES=$(MAX_CYCLES) $(PHONE_CHECK) check $(OUT)/Vsim $(PHONE_ELF) $(PHONE_TESTS) $(OUT)/phone
+
+# The smoke test of the real-time kernel, software/programs/rtos-smoke: its tick is 50,400 cycles
+# only when mtime counts every cycle, so the model is built with TICK_DIVISOR=1.
+RTOS_SMOKE     := $(CURDIR)/tests/rtos-smoke
+RTOS_SMOKE_ELF := $(BUILD)/sw/mycpu/$(ARCH)/rtos-smoke.elf
+.PHONY: check-rtos-smoke run-rtos-smoke software-rtos-smoke
+check-rtos-smoke:
+	@$(MAKE) --no-print-directory run-rtos-smoke TICK_DIVISOR=1
+
+software-rtos-smoke: | $(BUILD)
+	@$(MAKE) --no-print-directory -C $(ROOT) fetch-freertos
+	@$(call sw,sw-rtos-smoke-$(ARCH),rtos-smoke PLATFORM=mycpu ARCH=$(ARCH) BUILD=$(BUILD))
+
+run-rtos-smoke: verilator software-rtos-smoke
+	@[ "$(TICK_DIVISOR)" = 1 ] || { echo "check-rtos-smoke: TICK_DIVISOR must be 1" >&2; exit 1; }
+	@$(RTOS_SMOKE)/check-rtos-smoke.sh $(OUT)/Vsim $(RTOS_SMOKE_ELF) $(RTOS_SMOKE)/script.txt $(OUT)/rtos-smoke.txt
 
 # SDL=1: the window, whose mouse and keyboard are the phone's input; SDL=0: the first picture of
 # the live build, checked not to be blank.

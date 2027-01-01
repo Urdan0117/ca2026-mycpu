@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "N26144387",
+ "email": "dan20030117@gmail.com",
+ "head": "5ebb4d6e4c56007d34758bdd998ad0d35847a6b2",
+ "base": "c61feba85b3fb3cb48895e6762f55b24a5f9172b",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Phone.scala",
+  "5-soc/src/main/scala/mycpu/soc/Plic.scala",
+  "5-soc/src/main/scala/mycpu/soc/Soc.scala"
+ ],
+ "change_sha256": "aeb9f2dac01a04051257a9fd3400f0d89be547c8e0ae9dfaaf5eab2f49918c79",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Phone.scala",
+   "line": 258,
+   "exercise": null,
+   "quote": "  io.irqDisplay := (vblank_ev && irq_en(0)) || (fill_ev && irq_en(1))",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "irq_en 只存了2位元，所以要用0和1去對應 vblank_ev 跟 fill_ev，如果寫成2和3會超出範圍報錯。中間用 || 是為了讓任一事件發生且有開中斷就通知 CPU，改用 && 就得兩個同時發生才會觸發。而且必須各自配對，如果寫反或亂合併，會導致開 A 中斷卻被 B 事件誤觸發。"
+  },
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Soc.scala",
+   "line": 185,
+   "exercise": null,
+   "quote": "  cpu.io.irq.meip := simctrl.io.meip || plic.io.irq || (plic.io.direct && (uart.io.irq || phone.io.irq))",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "uart.io.irq || phone.io.irq外面要加括號，因為&&優先權比||高，沒加的話 phone.io.irq就會不受plic.io.direct控制而直接打斷 CPU。外面三個來源用 || 連接，是為了讓模擬器中斷、PLIC 中斷或直通模式中斷任一個發生都能通知 CPU，改用&&就必須全部同時觸發才會動。而且只有plic.io.direct開啟時才讓 UART 和 Phone 繞過 PLIC，這樣平時軟體才能透過 PLIC 正常管理或遮蔽這些中斷。"
+  }
+ ],
+ "answered_at": "2027-01-02T03:02:38+0800"
+}

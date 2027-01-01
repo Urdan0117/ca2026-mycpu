@@ -59,6 +59,11 @@ RV32EMU_DIR    ?= $(EXTERNALS)/rv32emu
 RV32EMU        := $(RV32EMU_DIR)/build/rv32emu
 RV32EMU_STAMP  := $(EXTERNALS)/.rv32emu-$(RV32EMU_COMMIT)
 
+# FreeRTOS-Kernel V11.3.3, for the term project's programs.
+FREERTOS_URL    ?= https://github.com/FreeRTOS/FreeRTOS-Kernel
+FREERTOS_COMMIT ?= 89592801dd8b73329a7583719b7e3567b50910e5
+FREERTOS_DIR    ?= $(EXTERNALS)/FreeRTOS-Kernel
+
 # Sail RISC-V model, the ACT4 reference (prebuilt release).
 SAIL_VERSION ?= 0.16
 SAIL_DIR     ?= $(EXTERNALS)/sail-riscv
@@ -210,7 +215,7 @@ help:
 # ---------------------------------------------------------------------------
 # External repositories
 
-.PHONY: fetch fetch-bootcamp fetch-act4 fetch-rv32emu fetch-sail rv32emu
+.PHONY: fetch fetch-bootcamp fetch-act4 fetch-rv32emu fetch-sail rv32emu fetch-freertos
 fetch: fetch-bootcamp fetch-act4 fetch-rv32emu fetch-sail
 
 fetch-bootcamp:
@@ -221,6 +226,9 @@ fetch-act4:
 
 fetch-rv32emu:
 	@$(FETCH) $(RV32EMU_URL) $(RV32EMU_COMMIT) $(RV32EMU_DIR)
+
+fetch-freertos:
+	@$(FETCH) $(FREERTOS_URL) $(FREERTOS_COMMIT) $(FREERTOS_DIR)
 
 # Rebuilt when RV32EMU_COMMIT changes. The stamp names the commit and lives
 # outside the clone, so the clone stays clean for fetch-repo.sh.
